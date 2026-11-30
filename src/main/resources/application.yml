@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: "${DB_URL:jdbc:postgresql://localhost:5433/gdd_db}"
+    username: "${DB_USER:gdd_user}"
+    password: "${DB_PASSWORD:gdd_pass}"
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
