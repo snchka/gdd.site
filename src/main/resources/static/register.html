@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Регистрация · GDD</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="login-page">
+    <main class="login-card panel" aria-labelledby="register-title">
+        <span class="brand-mark" aria-hidden="true">GDD</span>
+        <h1 id="register-title">Создать аккаунт</h1>
+
+        <form id="register-form" class="stack" method="post">
+            <label class="field">
+                <span>Имя пользователя</span>
+                <input name="username" data-invalid-message="Пожалуйста, введите имя пользователя." autocomplete="username" maxlength="64" required>
+            </label>
+            <label class="field">
+                <span>Электронная почта</span>
+                <input name="email" data-invalid-message="Пожалуйста, проверьте адрес электронной почты." type="email" autocomplete="email" maxlength="254" required>
+            </label>
+            <label class="field">
+                <span>Пароль</span>
+                <input name="password" data-invalid-message="Пожалуйста, введите пароль длиной от 8 символов." type="password" autocomplete="new-password" minlength="8" maxlength="72"
+                       aria-describedby="password-help" required>
+                <small id="password-help" class="field-help">Минимум 8 символов.</small>
+            </label>
+            <p id="register-error" class="message" data-kind="error" role="alert" hidden></p>
+            <button class="button button-primary" type="submit">Зарегистрироваться</button>
+        </form>
+
+        <p class="field-help">Уже есть аккаунт? <a href="./login.html">Войти</a></p>
+    </main>
+
+    <script type="module">
+        import { localizeValidation, request } from "./js/api.js";
+
+        const form = document.querySelector("#register-form");
+        const errorMessage = document.querySelector("#register-error");
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        localizeValidation(form);
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (submitButton.disabled) return;
+            submitButton.disabled = true;
+            errorMessage.hidden = true;
+
+            const { username, email, password } = Object.fromEntries(new FormData(form));
+            try {
+                await request("/api/auth/register", {
+                    method: "POST",
+                    authenticated: false,
+                    expectJson: false,
+                    body: { username: username.trim(), email: email.trim(), password }
+                });
+                window.location.replace("./login.html?registered=1");
+            } catch (error) {
+                errorMessage.textContent = error.status === 409
+                    ? "Это имя пользователя или электронная почта уже используются."
+                    : error.message;
+                errorMessage.hidden = false;
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вход · GDD</title>
+    <link rel="stylesheet" href="./css/style.css">
+</head>
+<body class="login-page">
+    <main class="login-card panel" aria-labelledby="login-title">
+        <span class="brand-mark" aria-hidden="true">GDD</span>
+        <h1 id="login-title">Вход в GDD</h1>
+
+        <p id="registration-success" class="message" data-kind="success" role="status" hidden>
+            Аккаунт успешно создан! Теперь можно войти.
+        </p>
+        <p id="session-notice" class="message" data-kind="warning" role="status" hidden>
+            Сеанс завершился. Пожалуйста, войдите снова.
+        </p>
+        <form id="login-form" class="stack" method="post">
+            <label class="field">
+                <span>Имя пользователя</span>
+                <input name="username" data-invalid-message="Пожалуйста, введите имя пользователя." autocomplete="username" maxlength="64" required>
+            </label>
+            <label class="field">
+                <span>Пароль</span>
+                <input name="password" data-invalid-message="Пожалуйста, введите пароль." type="password" autocomplete="current-password" maxlength="72" required>
+            </label>
+            <p id="login-error" class="message" data-kind="error" role="alert" hidden></p>
+            <button class="button button-primary" type="submit">Войти</button>
+        </form>
+        <p class="field-help">Ещё нет аккаунта? <a href="./register.html">Зарегистрироваться</a></p>
+    </main>
+
+    <script type="module">
+        import { localizeValidation, request, storeToken } from "./js/api.js";
+
+        const form = document.querySelector("#login-form");
+        const errorMessage = document.querySelector("#login-error");
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        localizeValidation(form);
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("session") === "expired") {
+            document.querySelector("#session-notice").hidden = false;
+        }
+        if (params.get("registered") === "1") {
+            document.querySelector("#registration-success").hidden = false;
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            submitButton.disabled = true;
+            errorMessage.hidden = true;
+
+            const fields = new FormData(form);
+            try {
+                const result = await request("/api/auth/login", {
+                    method: "POST",
+                    authenticated: false,
+                    body: {
+                        username: fields.get("username"),
+                        password: fields.get("password")
+                    }
+                });
+                if (typeof result?.accessToken !== "string" || !result.accessToken) {
+                    throw new Error("Не удалось войти. Попробуйте ещё раз.");
+                }
+
+                storeToken(result.accessToken);
+                window.location.replace("./documents.html");
+            } catch (error) {
+                errorMessage.textContent = error.message;
+                errorMessage.hidden = false;
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
