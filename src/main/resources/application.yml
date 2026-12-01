@@ -11,3 +11,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+
+app:
+  jwt:
+    secret-base64: "${JWT_SECRET:${GDD_JWT_SECRET_BASE64}}"
+    ttl-seconds: 3600
+  demo:
+    password: "${GDD_DEMO_PASSWORD:}"
