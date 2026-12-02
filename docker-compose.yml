@@ -1,8 +1,6 @@
 services:
   postgres:
     image: postgres:15
-    ports:
-      - "127.0.0.1:5433:5432"
     environment:
       POSTGRES_DB: gdd_db
       POSTGRES_USER: "${DB_USER:-gdd_user}"
@@ -16,6 +14,29 @@ services:
       retries: 10
       start_period: 5s
 
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:${APP_PORT:-8081}:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/gdd_db
+      DB_USER: "${DB_USER:-gdd_user}"
+      DB_PASSWORD: "${DB_PASSWORD:-gdd_pass}"
+      JWT_SECRET: "${JWT_SECRET:-}"
+      SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE-dev}"
+      GDD_DEMO_PASSWORD: "${GDD_DEMO_PASSWORD:-Demo12345!}"
+    volumes:
+      - gdd_auth:/var/lib/gdd
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/login.html"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
 volumes:
   pgdata:
-
+  gdd_auth:
